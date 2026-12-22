@@ -56,21 +56,22 @@ if(matchMedia('(pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion:re
 }
 
 /* living background */
-var cv=d.getElementById('bg'),cx=cv.getContext('2d'),pgb=d.getElementById('pg'),W=0,H=0,pts=[],mx=-999,my=-999,pu=[],scy=0,col='160,150,255',col2='255,127,156',fr=0,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+var cv=d.getElementById('bg'),cx=cv.getContext('2d'),pgb=d.getElementById('pg'),W=0,H=0,pts=[],mx=-999,my=-999,pu=[],scy=0,col='160,150,255',col2='255,127,156',fr=0,nx=0,ny=0,blobs=d.querySelectorAll('.blob'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function rc(){var c=getComputedStyle(root);col=c.getPropertyValue('--pc').trim()||col;col2=c.getPropertyValue('--pc2').trim()||col2}
-function size(){var r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;cx.setTransform(r,0,0,r,0,0);pts=[];for(var i=0,n=Math.round(Math.min(140,W*H/13000));i<n;i++)pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,ex:0,ey:0,z:.3+Math.random()*.9,c:Math.random()<.18,dy:0});if(still)frame()}
-function frame(){fr++;if(fr%40===0)rc();cx.clearRect(0,0,W,H);var i,j,p,q,dx,dy,dd;
+function size(){var r=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;cx.setTransform(r,0,0,r,0,0);pts=[];for(var i=0,n=Math.round(Math.min(100,W*H/18000));i<n;i++)pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,ex:0,ey:0,z:.3+Math.random()*.9,c:Math.random()<.18,dy:0});if(still)frame()}
+function frame(){fr++;if(fr%40===0)rc();cx.clearRect(0,0,W,H);var i,j,p,q,dx,dy,dd;if(fr%2===0)for(i=0;i<blobs.length;i++)blobs[i].style.translate=(-nx*22*(i+1))+'px '+(-ny*22*(i+1))+'px';
  for(i=0;i<pts.length;i++){p=pts[i];p.x+=p.vx+p.ex;p.y+=p.vy+p.ey;p.ex*=.94;p.ey*=.94;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;p.dy=((p.y-scy*p.z*.2)%H+H)%H;
   dx=mx-p.x;dy=my-p.dy;dd=Math.sqrt(dx*dx+dy*dy);
   if(dd<160){p.ex+=dx/dd*.025;p.ey+=dy/dd*.025;cx.strokeStyle='rgba('+col2+','+(1-dd/160)*.55+')';cx.beginPath();cx.moveTo(p.x,p.dy);cx.lineTo(mx,my);cx.stroke()}
   for(j=0;j<pu.length;j++){dx=p.x-pu[j].x;dy=p.dy-pu[j].y;dd=Math.sqrt(dx*dx+dy*dy)||1;if(Math.abs(dd-pu[j].r)<26){p.ex+=dx/dd*1.1;p.ey+=dy/dd*1.1}}}
- cx.lineWidth=1;
- for(i=0;i<pts.length;i++){p=pts[i];for(j=i+1;j<pts.length;j++){q=pts[j];dx=p.x-q.x;dy=p.dy-q.dy;dd=dx*dx+dy*dy;if(dd<14400){cx.strokeStyle='rgba('+col+','+(1-Math.sqrt(dd)/120)*.3+')';cx.beginPath();cx.moveTo(p.x,p.dy);cx.lineTo(q.x,q.dy);cx.stroke()}}}
+ cx.lineWidth=1;var B=[new Path2D(),new Path2D(),new Path2D(),new Path2D()],b;
+ for(i=0;i<pts.length;i++){p=pts[i];for(j=i+1;j<pts.length;j++){q=pts[j];dx=p.x-q.x;dy=p.dy-q.dy;dd=dx*dx+dy*dy;if(dd<14400){b=Math.min(3,((1-Math.sqrt(dd)/120)*4)|0);B[b].moveTo(p.x,p.dy);B[b].lineTo(q.x,q.dy)}}}
+ for(b=0;b<4;b++){cx.strokeStyle='rgba('+col+','+(.06+b*.08)+')';cx.stroke(B[b])}
  for(i=0;i<pts.length;i++){p=pts[i];cx.fillStyle='rgba('+(p.c?col2:col)+','+(.35+p.z*.55)+')';cx.beginPath();cx.arc(p.x,p.dy,.8+p.z*1.8,0,6.283);cx.fill()}
  for(j=pu.length-1;j>=0;j--){cx.strokeStyle='rgba('+col2+','+(1-pu[j].r/320)*.6+')';cx.lineWidth=2;cx.beginPath();cx.arc(pu[j].x,pu[j].y,pu[j].r,0,6.283);cx.stroke();pu[j].r+=7;if(pu[j].r>320)pu.splice(j,1)}}
 size();rc();addEventListener('resize',size);
-addEventListener('scroll',function(){scy=scrollY;pgb.style.width=(scrollY/Math.max(1,d.documentElement.scrollHeight-innerHeight)*100)+'%'},{passive:true});
-addEventListener('pointermove',function(e){mx=e.clientX;my=e.clientY;root.style.setProperty('--mx',(mx/W*2-1).toFixed(3));root.style.setProperty('--my',(my/H*2-1).toFixed(3))});
+addEventListener('scroll',function(){scy=scrollY;pgb.style.transform='scaleX('+(scrollY/Math.max(1,d.documentElement.scrollHeight-innerHeight))+')'},{passive:true});
+addEventListener('pointermove',function(e){mx=e.clientX;my=e.clientY;nx=mx/W*2-1;ny=my/H*2-1});
 addEventListener('pointerdown',function(e){if(!still)pu.push({x:e.clientX,y:e.clientY,r:0})});
 d.documentElement.addEventListener('pointerleave',function(){mx=my=-999});
 if(!still)(function lp(){frame();requestAnimationFrame(lp)})();
